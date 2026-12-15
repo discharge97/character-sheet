@@ -39,6 +39,8 @@ export class CharacterModService {
     CHARACTER_MODS.damageRange = 0;
     CHARACTER_MODS.maxAttunements = 3;
     CHARACTER_MODS.initiative = 0;
+    CHARACTER_MODS.spellSaveDC = 0;
+    CHARACTER_MODS.spellAttackPower = 0;
     CHARACTER_MODS.damageDice = [];
     CHARACTER_MODS.skills = [];
 
@@ -59,12 +61,20 @@ export class CharacterModService {
           CHARACTER_MODS.skills.push({name: modifier.skill!.name!, value: modifier?.amount ?? 0});
           break;
         case ModifierType.Proficiency: {
+          if (!modifier.skill?.name) {
+            this.snackBar.open("Missing Skill name!", "OK");
+            break;
+          }
           const i = modChar.skills.findIndex(x => x.name === modifier.skill!.name);
           if (i === -1) break;
           modChar.skills[i].proficiency = true;
         }
           break;
         case ModifierType.Expertise: {
+          if (!modifier.skill?.name) {
+            this.snackBar.open("Missing Skill name!", "OK");
+            break;
+          }
           const i = modChar.skills.findIndex(x => x.name === modifier.skill!.name);
           if (i === -1) break;
           modChar.skills[i].proficiency = true;
@@ -72,7 +82,7 @@ export class CharacterModService {
         }
           break;
         case ModifierType.AC:
-          // amount, skill.ability (for 10 + DEX), maxAC
+          // Apply the flat and ability bonuses to the current AC before capping it.
           modChar.armor += ((modifier?.amount ?? 0) + (+this.abilityModifier.transform(modChar?.[modifier.skill?.ability!])));
           if (modifier?.maxAC && modChar.armor > (modifier.maxAC ?? 0)) {
             modChar.armor = modifier.maxAC ?? 0;

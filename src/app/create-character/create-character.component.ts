@@ -8,7 +8,7 @@ import {
 } from "@angular/material/dialog";
 import {Character} from "../models/character";
 import {MatButton} from "@angular/material/button";
-import {MatFormField, MatInput, MatLabel, MatPrefix} from "@angular/material/input";
+import {MatFormField, MatInput, MatLabel, MatPrefix, MatSuffix} from "@angular/material/input";
 import {FormsModule, ReactiveFormsModule} from "@angular/forms";
 import {MatSelect} from "@angular/material/select";
 import {MatOption} from "@angular/material/core";
@@ -56,33 +56,61 @@ import {AbilityModifier} from "../models/inventoryItem";
     MatPrefix,
     TitleCasePipe,
     MatSlideToggle,
-    MatHint
+    MatHint,
+    MatSuffix
   ],
   templateUrl: './create-character.component.html',
   styleUrl: './create-character.component.scss'
 })
 export class CreateCharacterComponent {
   protected readonly Array = Array;
-  char: Character;
+  char: Omit<Character, 'armor' | 'level' | 'hitDice'> & {
+    armor: number | null;
+    level?: number;
+    hitDice?: Dice;
+  };
   alignments: string[] = Alignments;
   editBGModIndex: number = -1;
   dices: number[] = Object.values(Dice).slice(Object.keys(Dice).length / 2, Object.keys(Dice).length) as number[];
   abilityModifiers: string[] = Object.values(AbilityModifier);
+  classes: { name: string; hitDice: Dice }[] = [
+    {name: 'Artificer', hitDice: Dice.D8},
+    {name: 'Barbarian', hitDice: Dice.D12},
+    {name: 'Bard', hitDice: Dice.D8},
+    {name: 'Cleric', hitDice: Dice.D8},
+    {name: 'Druid', hitDice: Dice.D8},
+    {name: 'Fighter', hitDice: Dice.D10},
+    {name: 'Monk', hitDice: Dice.D8},
+    {name: 'Paladin', hitDice: Dice.D10},
+    {name: 'Ranger', hitDice: Dice.D10},
+    {name: 'Rogue', hitDice: Dice.D8},
+    {name: 'Sorcerer', hitDice: Dice.D6},
+    {name: 'Warlock', hitDice: Dice.D8},
+    {name: 'Wizard', hitDice: Dice.D6}
+  ];
 
   constructor(@Inject(MAT_DIALOG_DATA) public data: Character, private maxHP: MaxHealthPipe) {
-    this.char = data ?? {
+    this.char = data ? structuredClone(data) : {
+      uuid: '',
+      name: '',
+      race: '',
+      charClass: '',
       health: 0,
-      background: {},
+      background: {title: '', level: 0},
       speed: 30,
-      str: {},
-      dex: {},
-      con: {},
-      int: {},
-      wis: {},
-      cha: {},
-      armor: 10,
+      str: {score: 10},
+      dex: {score: 10},
+      con: {score: 10},
+      int: {score: 10},
+      wis: {score: 10},
+      cha: {score: 10},
+      armor: null,
       skills: structuredClone(SKILLS),
-      proficiency: {}
+      proficiency: {},
+      experience: 0,
+      inventory: [],
+      equipped: [],
+      money: {gold: 0, silver: 0, copper: 0}
     };
   }
 
@@ -102,7 +130,26 @@ export class CreateCharacterComponent {
     this.char.background.modifiers!.splice(index, 1);
   }
 
+  onClassChange(charClass: string): void {
+    const selectedClass = this.classes.find(option => option.name === charClass);
+    if (selectedClass) {
+      this.char.hitDice = selectedClass.hitDice;
+    }
+  }
+
   get isCharValid(): boolean {
-    return true;
+    const level = this.char.level;
+    const abilities = [this.char.str, this.char.dex, this.char.con, this.char.int, this.char.wis, this.char.cha];
+    return !!this.char.name?.trim() &&
+      !!this.char.race?.trim() &&
+      !!this.char.charClass?.trim() &&
+      level !== undefined &&
+      Number.isInteger(level) &&
+      level >= 1 &&
+      level <= 20 &&
+      Number.isFinite(this.char.hitDice) &&
+      Number.isFinite(this.char.experience) &&
+      Number.isFinite(this.char.armor) &&
+      abilities.every(ability => Number.isFinite(ability?.score));
   }
 }

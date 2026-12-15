@@ -13,12 +13,12 @@ export class PassivePerceptionPipe implements PipeTransform {
   }
 
   transform(char: Character | undefined): number {
-    let per = 10;
     const skill = char?.skills.find(s => s.name === SkillName.Perception);
-    if (skill?.proficiency) {
-      per += this.prof.transform(char) + (+this.mod.transform(char?.[skill?.ability!]));
-    }
-    return per;
+    const abilityModifier = skill?.ability ? +this.mod.transform(char?.[skill.ability]) : 0;
+    const proficiencyBonus = skill?.proficiency
+      ? this.prof.transform(char) * (skill.expertise ? 2 : 1)
+      : 0;
+    return 10 + abilityModifier + proficiencyBonus;
   }
 
 }

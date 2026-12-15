@@ -49,12 +49,12 @@ export class ModifierCreationComponent implements OnDestroy {
   private readonly validationRules = {
     amount: {
       controls: ['amount'],
-      validators: [[Validators.pattern("^-?\d*\.?\d{0,6}$")]],
+      validators: [[Validators.pattern("^-?\\d*\\.?\\d{0,6}$")]],
     },
     ac: {
       controls: ['amount', 'maxAC', 'skill'],
       validators: [
-        [Validators.pattern("^-?\d*\.?\d{0,6}$")],
+        [Validators.pattern("^-?\\d*\\.?\\d{0,6}$")],
         [Validators.min(10)],
         []
       ],
@@ -62,8 +62,8 @@ export class ModifierCreationComponent implements OnDestroy {
     ability: {
       controls: ['amount', 'skill'],
       validators: [
-        [Validators.pattern("^-?\d*\.?\d{0,6}$")],
-        []
+        [Validators.pattern("^-?\\d*\\.?\\d{0,6}$")],
+        [Validators.required]
       ],
     },
     dice: {
@@ -94,8 +94,15 @@ export class ModifierCreationComponent implements OnDestroy {
         this.category = 'ac';
       } else if (value === ModifierType.Skill || value === ModifierType.AbilityModifier) {
         this.category = 'ability';
+      } else if (value === ModifierType.Proficiency ||
+        value === ModifierType.Expertise ||
+        value === ModifierType.Advantage ||
+        value === ModifierType.Disadvantage) {
+        this.category = 'ability';
       } else if (value === ModifierType.DamageDice) {
         this.category = 'dice';
+      } else {
+        this.category = undefined;
       }
       this.handleValidations();
     })!);
@@ -114,15 +121,22 @@ export class ModifierCreationComponent implements OnDestroy {
 
   handleValidations() {
     this.form.clearValidators();
-    // this.form.reset({type: this.form.value.type});
-    this.form.get('type')?.setValidators(Validators.required);
+    Object.values(this.form.controls).forEach(control => {
+      control.clearValidators();
+      control.updateValueAndValidity({onlySelf: true, emitEvent: false});
+    });
+    const typeControl = this.form.get('type');
+    typeControl?.setValidators(Validators.required);
+    typeControl?.updateValueAndValidity({onlySelf: true, emitEvent: false});
     if (!this.category) {
       this.form.updateValueAndValidity();
       return;
     }
 
     for (let i = 0; i < this.validationRules[this.category!].controls.length; i++) {
-      this.form.get(this.validationRules[this.category!].controls[i])?.setValidators(this.validationRules[this.category!].validators[i]);
+      const control = this.form.get(this.validationRules[this.category!].controls[i]);
+      control?.setValidators(this.validationRules[this.category!].validators[i]);
+      control?.updateValueAndValidity({onlySelf: true, emitEvent: false});
     }
     this.form.updateValueAndValidity();
   }

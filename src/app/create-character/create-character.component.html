@@ -14,7 +14,11 @@
 
     <mat-form-field appearance="fill">
       <mat-label>Class</mat-label>
-      <input matInput [(ngModel)]="char.charClass">
+      <mat-select [(ngModel)]="char.charClass" (ngModelChange)="onClassChange($event)">
+        @for (classOption of classes; track classOption.name) {
+          <mat-option [value]="classOption.name">{{ classOption.name }}</mat-option>
+        }
+      </mat-select>
     </mat-form-field>
 
     <mat-form-field class="input">
@@ -29,7 +33,7 @@
     <mat-form-field class="input">
       <mat-label>Level</mat-label>
       <mat-select [(ngModel)]="char.level">
-        @for (align of Array.from({length: 20}); track $index) {
+        @for (x of Array.from({length: 20}); track $index) {
           <mat-option [value]="$index+1">Level: {{ $index + 1 }}</mat-option>
         }
       </mat-select>
@@ -76,15 +80,15 @@
     <div class="row row-100">
       <div class="column col-40">
         <mat-form-field appearance="fill">
-          <mat-label>Armor</mat-label>
-          <input matInput type="number" [value]="char.armor" disabled>
-          <mat-hint>Base armor 10!</mat-hint>
+          <mat-label>Base Armor Class</mat-label>
+          <input matInput type="number" name="armor" [(ngModel)]="char.armor" required>
         </mat-form-field>
       </div>
       <div class="column col-40">
         <mat-form-field appearance="fill">
           <mat-label>Speed</mat-label>
           <input matInput type="number" [(ngModel)]="char.speed">
+          <span matTextSuffix>ft</span>
         </mat-form-field>
       </div>
     </div>

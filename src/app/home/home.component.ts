@@ -9,6 +9,7 @@ import {ConfirmationDialogComponent} from "../dialogs/confirmation-dialog/confir
 import {firstValueFrom} from "rxjs";
 import {CharacterImportDialogComponent} from "../dialogs/character-import-dialog/character-import-dialog.component";
 import {CreateCharacterComponent} from "../create-character/create-character.component";
+import {MatSnackBar} from "@angular/material/snack-bar";
 
 @Component({
   selector: 'app-home',
@@ -22,8 +23,16 @@ import {CreateCharacterComponent} from "../create-character/create-character.com
 export class HomeComponent {
   characters: Character[] = [];
 
-  constructor(private dialog: MatDialog, private charService: CharacterService, private router: Router) {
-    this.charService.loadCharacters().then(res => this.characters = res);
+  constructor(
+    private dialog: MatDialog,
+    private charService: CharacterService,
+    private router: Router,
+    private snackBar: MatSnackBar
+  ) {
+    this.charService.loadCharacters().then(res => this.characters = res).catch(error => {
+      console.error("Unable to load characters:", error);
+      this.snackBar.open("Unable to load characters. Please restart the app.", "OK");
+    });
   }
 
   getAllCharacters(): void {
@@ -31,8 +40,8 @@ export class HomeComponent {
   }
 
   importChar() {
-    firstValueFrom(this.dialog.open(CharacterImportDialogComponent).afterClosed()).then((res?: Character) => {
-      if (!res || !this.charService.saveCharacter(res, true)) return;
+    firstValueFrom(this.dialog.open(CharacterImportDialogComponent).afterClosed()).then(async (res?: Character) => {
+      if (!res || !await this.charService.saveCharacter(res, true)) return;
       this.getAllCharacters();
     });
   }
@@ -41,15 +50,15 @@ export class HomeComponent {
     firstValueFrom(this.dialog.open(CreateCharacterComponent, {
       data: char,
       disableClose: true
-    }).afterClosed()).then((res?: Character) => {
-      if (!res || !this.charService.saveCharacter(res, !char?.uuid)) return;
+    }).afterClosed()).then(async (res?: Character) => {
+      if (!res || !await this.charService.saveCharacter(res, !char?.uuid)) return;
       this.getAllCharacters();
     });
   }
 
   deleteChar(uuid: string | undefined) {
-    firstValueFrom(this.dialog.open(ConfirmationDialogComponent).afterClosed()).then(res => {
-      if (!res || !this.charService.deleteCharacter(uuid)) return;
+    firstValueFrom(this.dialog.open(ConfirmationDialogComponent).afterClosed()).then(async res => {
+      if (!res || !await this.charService.deleteCharacter(uuid)) return;
       this.getAllCharacters();
     });
   }

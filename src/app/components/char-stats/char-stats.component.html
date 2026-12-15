@@ -28,14 +28,20 @@
   <span>Death Saves</span>
   <div class="row">
     <span class="title">Success</span>
-    <mat-checkbox [checked]="character?.deathSave?.success?.[0]"></mat-checkbox>
-    <mat-checkbox [checked]="character?.deathSave?.success?.[1]"></mat-checkbox>
-    <mat-checkbox [checked]="character?.deathSave?.success?.[2]"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.success?.[0]"
+                  (change)="charService.setDeathSave('success', 0, $event.checked)"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.success?.[1]"
+                  (change)="charService.setDeathSave('success', 1, $event.checked)"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.success?.[2]"
+                  (change)="charService.setDeathSave('success', 2, $event.checked)"></mat-checkbox>
   </div>
   <div class="row">
     <span class="title">Failures</span>
-    <mat-checkbox [checked]="character?.deathSave?.failure?.[0]"></mat-checkbox>
-    <mat-checkbox [checked]="character?.deathSave?.failure?.[1]"></mat-checkbox>
-    <mat-checkbox [checked]="character?.deathSave?.failure?.[2]"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.failure?.[0]"
+                  (change)="charService.setDeathSave('failure', 0, $event.checked)"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.failure?.[1]"
+                  (change)="charService.setDeathSave('failure', 1, $event.checked)"></mat-checkbox>
+    <mat-checkbox [checked]="character?.deathSave?.failure?.[2]"
+                  (change)="charService.setDeathSave('failure', 2, $event.checked)"></mat-checkbox>
   </div>
 </div>

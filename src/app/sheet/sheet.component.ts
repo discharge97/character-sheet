@@ -107,8 +107,8 @@ export class SheetComponent implements OnDestroy {
     this.dialog.open(DiceRollerComponent, {width: "80vw"});
   }
 
-  saveAndBack(): void {
-    if (!this.saveChar()) return;
+  async saveAndBack(): Promise<void> {
+    if (!await this.saveChar()) return;
     this.router.navigate(['home']);
   }
 
@@ -131,7 +131,7 @@ export class SheetComponent implements OnDestroy {
     }
   }
 
-  saveChar(): boolean {
+  async saveChar(): Promise<boolean> {
     if (!this.char?.uuid) return false;
     return this.charService.saveActiveCharacter(this.char!.uuid);
   }
@@ -152,7 +152,7 @@ export class SheetComponent implements OnDestroy {
     this.clipboard.copy(char);
   }
 
-  exportCharToJSON() {
+  async exportCharToJSON(): Promise<void> {
     if (Capacitor.getPlatform() === 'web') {
       const blob = new Blob([this.charService.exportChar()], {type: "application/json"});
       const url = window.URL.createObjectURL(blob);
@@ -164,22 +164,21 @@ export class SheetComponent implements OnDestroy {
       downloadAnchorNode?.remove();
     } else {
       try {
-        Filesystem.requestPermissions().then(permission => {
-          if (permission.publicStorage === 'granted') {
-            Filesystem.writeFile({
-              path: `${this.char?.race?.replaceAll(" ", ".")}_${this.char?.name?.replaceAll(" ", ".")}_${this.char?.level ?? 1}.json`,
-              data: this.charService.exportChar(),
-              directory: Directory.Documents,
-              encoding: Encoding.UTF8,
-            });
-            this.snackBar.open(`${this.char?.name}: exported to Documents folder!`, "OK", {panelClass: 'success'});
-          } else {
-            this.snackBar.open("No permission found.");
-          }
+        const permission = await Filesystem.requestPermissions();
+        if (permission.publicStorage !== 'granted') {
+          this.snackBar.open("No permission found.");
+          return;
+        }
+        await Filesystem.writeFile({
+          path: `${this.char?.race?.replaceAll(" ", ".")}_${this.char?.name?.replaceAll(" ", ".")}_${this.char?.level ?? 1}.json`,
+          data: this.charService.exportChar(),
+          directory: Directory.Documents,
+          encoding: Encoding.UTF8,
         });
+        this.snackBar.open(`${this.char?.name}: exported to Documents folder!`, "OK", {panelClass: 'success'});
       } catch (error) {
         console.error('Error writing file:', error);
-        this.snackBar.open("Error: " + error);
+        this.snackBar.open("Unable to export character. Please try again.", "OK");
       }
     }
   }

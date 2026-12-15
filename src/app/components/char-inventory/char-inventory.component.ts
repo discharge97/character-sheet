@@ -112,17 +112,17 @@ export class CharInventoryComponent {
 
   calculateMoney(item: InventoryItem): Money {
     const tmp = structuredClone(this.character?.money) ?? {gold: 0, silver: 0, copper: 0};
-    tmp.copper = tmp!.copper! + (item?.price?.copper ?? 0);
-    tmp.silver = tmp!.silver! + (item?.price?.silver ?? 0);
-    tmp.gold = tmp!.gold! + (item?.price?.gold ?? 0);
-    if (tmp.copper > 100) {
-      tmp.copper -= 100;
-      tmp.silver += 1;
-    }
-    if (tmp.silver > 100) {
-      tmp.silver -= 100;
-      tmp.gold += 1;
-    }
+    let totalCopper =
+      (tmp.gold ?? 0) * 10000 +
+      (tmp.silver ?? 0) * 100 +
+      (tmp.copper ?? 0) +
+      (item.price?.gold ?? 0) * 10000 +
+      (item.price?.silver ?? 0) * 100 +
+      (item.price?.copper ?? 0);
+    tmp.gold = Math.floor(totalCopper / 10000);
+    totalCopper -= tmp.gold * 10000;
+    tmp.silver = Math.floor(totalCopper / 100);
+    tmp.copper = totalCopper - tmp.silver * 100;
     return tmp;
   }
 

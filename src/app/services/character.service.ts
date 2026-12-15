@@ -14,6 +14,8 @@ import {Spell} from "../models/spell";
 import {CustomUIControl} from '../models/custom-ui-control';
 import {MaxHealthPipe} from "../pipes/max-health.pipe";
 import type {CharacterTheme} from "./theme.service";
+import {DeathSave} from "../models/deathSave";
+import {ModifierType} from "../models/modifier";
 
 @Injectable({
   providedIn: 'root'
@@ -24,19 +26,12 @@ export class CharacterService {
   private $modChar: BehaviorSubject<Character | undefined> = new BehaviorSubject<Character | undefined>(undefined);
   public hasChanges: BehaviorSubject<boolean> = new BehaviorSubject(false);
 
-  constructor(private snackBar: MatSnackBar, private modService: CharacterModService, private maxHealthPipe: MaxHealthPipe) {
-    Preferences.get({key: CHARACTERS}).then(res => {
-      this.characters = JSON.parse(res.value ?? '[]');
-    });
-  }
+  constructor(private snackBar: MatSnackBar, private modService: CharacterModService, private maxHealthPipe: MaxHealthPipe) {}
 
-  loadCharacters(): Promise<Character[]> {
-    return new Promise((resolve, reject) => {
-      Preferences.get({key: CHARACTERS}).then(res => {
-        this.characters = JSON.parse(res.value ?? '[]');
-        resolve(this.characters);
-      }).catch(() => reject(undefined));
-    })
+  async loadCharacters(): Promise<Character[]> {
+    const res = await Preferences.get({key: CHARACTERS});
+    this.characters = this.parseCharacters(res.value);
+    return this.characters;
   }
 
   getAllCharacters(): Character[] {
@@ -69,12 +64,12 @@ export class CharacterService {
     this.$modChar.next(char);
   }
 
-  saveActiveCharacter(uuid: string): boolean {
+  async saveActiveCharacter(uuid: string): Promise<boolean> {
     if (this._activeChar?.uuid !== uuid) return false;
     return this.saveCharacter(this._activeChar);
   }
 
-  saveCharacter(char: Character | undefined, newCharacter: boolean = false): boolean {
+  async saveCharacter(char: Character | undefined, newCharacter: boolean = false): Promise<boolean> {
     if (!char) return false;
     if (!newCharacter) {
       if (!char?.uuid) {
@@ -84,22 +79,33 @@ export class CharacterService {
       char.uuid = uuid();
     }
 
+    const previousCharacters = this.characters;
+    const savedCharacter = this.normalizeJournalDates(structuredClone(char));
+    const updatedCharacters = [...this.characters];
     if (!newCharacter) {
-      const index = this.characters?.findIndex(c => c?.uuid === char.uuid);
+      const index = updatedCharacters.findIndex(c => c?.uuid === char.uuid);
       if (index === -1) {
         this.snackBar.open("Invalid UUID! There is no Character with that uuid!", "OK");
         return false;
       }
-      this.characters[index] = structuredClone(char);
+      updatedCharacters[index] = savedCharacter;
     } else {
-      this.characters.push(char);
+      updatedCharacters.push(savedCharacter);
     }
-    this.storeCharacters();
+    this.characters = updatedCharacters;
+    try {
+      await this.storeCharacters();
+    } catch (error) {
+      this.characters = previousCharacters;
+      console.error("Unable to save characters:", error);
+      this.snackBar.open("Unable to save characters. Please try again.", "OK");
+      return false;
+    }
     this.hasChanges.next(false);
     return true;
   }
 
-  deleteCharacter(uuid: string | undefined): boolean {
+  async deleteCharacter(uuid: string | undefined): Promise<boolean> {
     if (!uuid) {
       this.snackBar.open("UUID is missing! Cannot delete!", "OK");
       return false;
@@ -110,8 +116,16 @@ export class CharacterService {
       this.snackBar.open("Invalid UUID! There is no Character with that uuid!", "OK");
       return false;
     }
-    this.characters.splice(index, 1);
-    this.storeCharacters();
+    const previousCharacters = this.characters;
+    this.characters = this.characters.filter(character => character.uuid !== uuid);
+    try {
+      await this.storeCharacters();
+    } catch (error) {
+      this.characters = previousCharacters;
+      console.error("Unable to delete character:", error);
+      this.snackBar.open("Unable to delete character. Please try again.", "OK");
+      return false;
+    }
     return true;
   }
 
@@ -218,6 +232,24 @@ export class CharacterService {
     this.hasChanges.next(true);
   }
 
+  setDeathSave(type: 'success' | 'failure', index: 0 | 1 | 2, checked: boolean): void {
+    if (!this._activeChar) {
+      this.snackBar.open("Please select a character first!", "OK");
+      return;
+    }
+    const deathSave: DeathSave = structuredClone(this._activeChar.deathSave ?? {
+      success: [false, false, false],
+      failure: [false, false, false]
+    });
+    deathSave[type][index] = checked;
+    this._activeChar.deathSave = deathSave;
+    const char = this.$modChar.value;
+    if (!char) return;
+    char.deathSave = structuredClone(deathSave);
+    this.$modChar.next(char);
+    this.hasChanges.next(true);
+  }
+
   private modCharacter() {
     if (!this._activeChar) {
       this.snackBar.open("Please select a character first!", "OK");
@@ -298,9 +330,14 @@ export class CharacterService {
     }
     const index = this._activeChar?.inventory?.findIndex(x => x.uuid === uuid) ?? -1;
     if (index === -1) return false;
+    const item = this._activeChar!.inventory[index];
+    const itemAttunement = item.modifiers
+      ?.filter(modifier => modifier.type === ModifierType.Attunement)
+      .reduce((total, modifier) => total + (modifier.amount ?? 0), 0) ?? 0;
     const attunement = this.$modChar.value?.attunement ?? 0;
-    if ((attunement + 1) > CHARACTER_MODS.maxAttunements) {
+    if (itemAttunement > 0 && attunement + itemAttunement > CHARACTER_MODS.maxAttunements) {
       this.snackBar.open("You already have MAX attunements!", "OK");
+      return false;
     }
     if (!this._activeChar?.equipped?.length) {
       this._activeChar!.equipped = [];
@@ -368,20 +405,18 @@ export class CharacterService {
       this._activeChar!.health += mod;
       char!.health += mod;
       this.$modChar.next(char);
+      this.hasChanges.next(true);
       return;
     }
 
-    if ((char?.temp_health ?? 0) > 0) {
-      char!.temp_health! += mod;
-      if (char!.temp_health! < 0) {
-        char!.health += char!.temp_health!;
-        char!.temp_health = 0;
-      }
-    } else {
-      char!.health += mod;
-      this._activeChar!.health += mod;
-      this.$modChar.next(char);
-    }
+    const damage = -mod;
+    const currentTempHealth = this._activeChar.temp_health ?? 0;
+    const absorbedDamage = Math.min(currentTempHealth, damage);
+    this._activeChar.temp_health = currentTempHealth - absorbedDamage;
+    this._activeChar.health -= damage - absorbedDamage;
+    char!.health = this._activeChar.health;
+    char!.temp_health = this._activeChar.temp_health;
+    this.$modChar.next(char);
     this.hasChanges.next(true);
   }
 
@@ -392,7 +427,6 @@ export class CharacterService {
     }
     if (value <= 0) return;
     const char = this.$modChar.value;
-    this._activeChar!.health += value;
     if (!char?.temp_health) {
       char!.temp_health = 0;
       this._activeChar!.temp_health = 0;
@@ -422,7 +456,30 @@ export class CharacterService {
   }
 
   private async storeCharacters() {
-    return (await Preferences.set({key: CHARACTERS, value: JSON.stringify(this.characters ?? [])}));
+    await Preferences.set({key: CHARACTERS, value: JSON.stringify(this.characters ?? [])});
+  }
+
+  private parseCharacters(value: string | null): Character[] {
+    const parsed: unknown = JSON.parse(value ?? '[]');
+    if (!Array.isArray(parsed)) {
+      throw new Error("Stored characters are not an array.");
+    }
+    return parsed.map(character => this.normalizeJournalDates(character as Character));
+  }
+
+  private normalizeJournalDates(character: Character): Character {
+    if (!Array.isArray(character.journal)) return character;
+    return {
+      ...character,
+      journal: character.journal.map(note => {
+        const value: unknown = note.date;
+        const date = value instanceof Date ? value : new Date(String(value));
+        if (Number.isNaN(date.getTime())) {
+          throw new Error(`Invalid journal date for character ${character.uuid}.`);
+        }
+        return {...note, date};
+      })
+    };
   }
 
   un_prepareSpell(uuid: string, prepare: boolean) {
