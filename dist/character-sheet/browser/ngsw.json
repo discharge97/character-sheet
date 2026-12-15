@@ -1,6 +1,6 @@
 {
   "configVersion": 1,
-  "timestamp": 1772723087294,
+  "timestamp": 1797370913349,
   "index": "/index.html",
   "assetGroups": [
     {
@@ -18,10 +18,10 @@
         "/chunk-SMYZKTVZ.js",
         "/favicon.ico",
         "/index.html",
-        "/main-NCEBGMTY.js",
+        "/main-NZ5IW6UQ.js",
         "/manifest.webmanifest",
         "/polyfills-B6TNHZQ6.js",
-        "/styles-56D26X2K.css"
+        "/styles-HXRYOV4M.css"
       ],
       "patterns": []
     },
@@ -49,7 +49,13 @@
         "/media/material-icons-sharp-HCCYMPXE.woff2",
         "/media/material-icons-sharp-U4OLFP3G.woff",
         "/media/material-icons-two-tone-LCGWGE2N.woff",
-        "/media/material-icons-two-tone-M5N5K6F5.woff2"
+        "/media/material-icons-two-tone-M5N5K6F5.woff2",
+        "/theme-patterns/dark.svg",
+        "/theme-patterns/nature.svg",
+        "/theme-patterns/paper.svg",
+        "/theme-patterns/plain.svg",
+        "/theme-patterns/scifi.svg",
+        "/theme-patterns/steampunk.svg"
       ],
       "patterns": []
     }
@@ -62,8 +68,8 @@
     "/chunk-MAJRBRJV.js": "e854d419b822107ee93f4d8c0c828deb463a0141",
     "/chunk-SMYZKTVZ.js": "7ed146b2635a10db020832a17b4506515a77356c",
     "/favicon.ico": "9c39f434fe1261f68c5e3eefdf734630d99c5670",
-    "/index.html": "7ae790b47f0d3ce5577dc0c38b7a55e3e716b4de",
-    "/main-NCEBGMTY.js": "9b9a5fddca845d53dcab3187dd1a27f015cd6ae9",
+    "/index.html": "af532a8419a1801ef154df52b8627c314a03f1b0",
+    "/main-NZ5IW6UQ.js": "7d317c39a2c7becfc7b17bc6929106d94a0ade31",
     "/manifest.webmanifest": "4337ce0d1997c19245c68ff48efd383a84c0d054",
     "/media/lora-cyrillic-ext-wght-normal-UVMK5E2G.woff2": "4d14bd3f8594e74583b7bdfceb9baac50d0d804d",
     "/media/lora-cyrillic-wght-normal-5NKYAKJY.woff2": "d2e278768f9f34e5171c38a15bd1c90785d13478",
@@ -83,7 +89,13 @@
     "/media/material-icons-two-tone-LCGWGE2N.woff": "02225d888afe4eebc7312b7432878dc8aef1f50f",
     "/media/material-icons-two-tone-M5N5K6F5.woff2": "296ff0bff395a77c2e33e7e31fffe73980bd93cf",
     "/polyfills-B6TNHZQ6.js": "bf76ac291d7f51c1139b7edcf86b359a30c08c64",
-    "/styles-56D26X2K.css": "30030921ac0bc977bbae6dc5b57860005bbe87cd"
+    "/styles-HXRYOV4M.css": "ef03fd0fb05618075fbbd63b7244a9a3b7dfbb8b",
+    "/theme-patterns/dark.svg": "79356841605a9f2857d3a7c06ed7e4680067230a",
+    "/theme-patterns/nature.svg": "8ba4feed50d907109da987dd80e3afb9b0aa68e4",
+    "/theme-patterns/paper.svg": "c3ee52058a45ca440f89e27a09bb6ad7cd02db0b",
+    "/theme-patterns/plain.svg": "e3e89e7d352077d1b342abe6920414e924e83936",
+    "/theme-patterns/scifi.svg": "03910ae0c7826e24c2d083c8452e2ff38896a32f",
+    "/theme-patterns/steampunk.svg": "f89117ba4cc8bcf4bb8b24f487b82a8aa7103e6b"
   },
   "navigationUrls": [
     {
